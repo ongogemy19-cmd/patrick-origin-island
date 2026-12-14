@@ -8,6 +8,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -18,11 +21,18 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Add Android SDK tools to PATH
+        run: |
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
 
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Accept Android SDK licenses
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - name: Install required Android SDK packages
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
@@ -31,6 +41,12 @@ jobs:
 
       - name: Extract Android project ZIP
         run: unzip -o PATRICK_ORIGIN_ISLAND_FIXED_SOURCE.zip
+
+      - name: Verify Android project files
+        run: |
+          test -f PATRICK_DYNAMIC_ISLAND/settings.gradle.kts
+          test -f PATRICK_DYNAMIC_ISLAND/app/build.gradle.kts
+          test -f PATRICK_DYNAMIC_ISLAND/app/src/main/AndroidManifest.xml
 
       - name: Build debug APK
         working-directory: PATRICK_DYNAMIC_ISLAND
