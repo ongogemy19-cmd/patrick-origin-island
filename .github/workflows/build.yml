@@ -1,0 +1,44 @@
+name: Build Patrick Origin Island APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract Android project ZIP
+        run: unzip -o PATRICK_ORIGIN_ISLAND_FIXED_SOURCE.zip
+
+      - name: Build debug APK
+        working-directory: PATRICK_DYNAMIC_ISLAND
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PATRICK-ORIGIN-ISLAND-APK
+          path: PATRICK_DYNAMIC_ISLAND/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
