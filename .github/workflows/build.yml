@@ -1,16 +1,16 @@
+
 name: Build Patrick Origin Island APK
 
 on:
   workflow_dispatch:
   push:
-    branches: ["main"]
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,36 +21,26 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Add Android SDK tools to PATH
-        run: |
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Accept Android SDK licenses
+      - name: Install Android SDK packages
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-
-      - name: Install required Android SDK packages
-        run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Extract Android project ZIP
-        run: unzip -o PATRICK_ORIGIN_ISLAND_FIXED_SOURCE.zip
-
-      - name: Verify Android project files
+      - name: Extract corrected source ZIP
         run: |
-          test -f PATRICK_DYNAMIC_ISLAND/settings.gradle.kts
-          test -f PATRICK_DYNAMIC_ISLAND/app/build.gradle.kts
-          test -f PATRICK_DYNAMIC_ISLAND/app/src/main/AndroidManifest.xml
+          unzip -o PATRICK_ORIGIN_ISLAND_JVM17_SOURCE.zip
 
       - name: Build debug APK
         working-directory: PATRICK_DYNAMIC_ISLAND
-        run: gradle --no-daemon assembleDebug
+        run: |
+          gradle --no-daemon assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
